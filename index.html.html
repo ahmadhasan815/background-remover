@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Background Remover</title>
+    
+    <!-- Beautiful Modern Styling -->
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F9FAFB;
+            --card-bg: #FFFFFF;
+            --text: #111827;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #4F46E5, #EC4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p {
+            color: #6B7280;
+            margin-bottom: 30px;
+        }
+
+        .drop-zone {
+            background-color: var(--card-bg);
+            border: 2px dashed #D1D5DB;
+            border-radius: 12px;
+            padding: 40px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .drop-zone:hover {
+            border-color: var(--primary);
+            background-color: #F5F3FF;
+        }
+
+        .upload-btn {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            margin-top: 15px;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .upload-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Loading Spinner */
+        .loading-box {
+            display: none;
+            margin: 30px 0;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary);
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Results Layout */
+        .result-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .result-container { grid-template-columns: 1fr; }
+        }
+
+        .img-box {
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .img-box h3 {
+            margin-top: 0;
+            font-size: 1rem;
+            color: #374151;
+        }
+
+        /* Checkered background pattern to clearly show transparency */
+        .transparent-bg {
+            background-color: #e5e5f7;
+            background-image: linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .download-btn {
+            background-color: #10B981;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            margin-top: 20px;
+            cursor: pointer;
+            display: none;
+            text-decoration: none;
+        }
+
+        .download-btn:hover {
+            background-color: #059669;
+        }
+    </style>
+
+    <!-- INJECTING THE AI MODEL LIBRARY FROM CDN -->
+    <script type="module">
+        import { removeBackground } from 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.7/+esm';
+        window.removeBackground = removeBackground;
+    </script>
+</head>
+<body>
+
+    <div class="container">
+        <h1>AI Background Remover</h1>
+        <p>Upload any image to strip the background using local AI—100% free and private.</p>
+
+        <!-- Drag & Drop Interface -->
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <svg style="width:48px;height:48px;color:#9CA3AF;margin:0 auto;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 002-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <button class="upload-btn">Choose an Image</button>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <!-- Processing State -->
+        <div class="loading-box" id="loadingBox">
+            <div class="spinner"></div>
+            <span id="loadingText">Analyzing image & loading AI model... (First time may take a few seconds)</span>
+        </div>
+
+        <!-- Output Visualizer -->
+        <div class="result-container" id="resultContainer">
+            <div class="img-box">
+                <h3>Original Image</h3>
+                <img id="originalPreview" src="" alt="Original">
+            </div>
+            <div class="img-box transparent-bg">
+                <h3>Background Removed</h3>
+                <img id="outputPreview" src="" alt="Result">
+            </div>
+        </div>
+
+        <a id="downloadBtn" class="download-btn" href="#" download="no-background.png">Download Output PNG</a>
+    </div>
+
+    <!-- Script Application Logic -->
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const loadingBox = document.getElementById('loadingBox');
+        const resultContainer = document.getElementById('resultContainer');
+        const originalPreview = document.getElementById('originalPreview');
+        const outputPreview = document.getElementById('outputPreview');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // Handle File Select
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) processImage(e.target.files[0]);
+        });
+
+        // Handle Drag and Drop
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#4F46E5'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#D1D5DB'; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#D1D5DB';
+            if (e.dataTransfer.files.length > 0) processImage(e.dataTransfer.files[0]);
+        });
+
+        async function processImage(file) {
+            // Setup previews and UI states
+            originalPreview.src = URL.createObjectURL(file);
+            resultContainer.style.display = 'none';
+            downloadBtn.style.display = 'none';
+            loadingBox.style.display = 'block';
+
+            try {
+                // Call the browser-based AI model to clear out the background
+                const imageBlob = await window.removeBackground(file);
+                
+                // Construct object URL out of data blob
+                const resultUrl = URL.createObjectURL(imageBlob);
+                
+                // Show output image
+                outputPreview.src = resultUrl;
+                downloadBtn.href = resultUrl;
+                
+                // Swap UI states out of processing into output container
+                loadingBox.style.display = 'none';
+                resultContainer.style.display = 'grid';
+                downloadBtn.style.display = 'inline-block';
+            } catch (error) {
+                console.error(error);
+                alert("An error occurred while stripping the background. Please try another image.");
+                loadingBox.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
